@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生物第二單元（遺傳）互動模擬試卷</title>
+<style>
+  :root {
+    --navy: #1f2430;
+    --navy-mid: #2a3142;
+    --navy-light: #3a4358;
+    --accent: #f0b429;
+    --accent-deep: #d99a0b;
+    --accent-glow: rgba(240,180,41,0.18);
+    --bg: #f7f5ef;
+    --card: #ffffff;
+    --gray-1: #ece7da;
+    --gray-2: #cdc4ab;
+    --gray-3: #7a7261;
+    --text: #28241b;
+    --text-soft: #5a5343;
+    --correct: #1db87a;
+    --correct-bg: #e8faf3;
+    --wrong: #e53e5a;
+    --wrong-bg: #fdeef1;
+    --warn: #ff6b35;
+    --warn-bg: #fff3ee;
+    --score-gold: #f0b429;
+    --locked: #a39d8c;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow: 0 4px 24px rgba(40,36,27,0.10);
+    --shadow-lg: 0 8px 40px rgba(40,36,27,0.18);
+    --transition: 0.28s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Helvetica Neue', 'PingFang TC', 'Microsoft JhengHei', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    background: var(--navy);
+    color: #fff;
+    padding: 0 24px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.22);
+    border-bottom: 3px solid var(--accent);
+  }
+  .topbar-title { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.03em; display: flex; align-items: center; gap: 10px; }
+  .topbar-title .icon { font-size: 1.4rem; }
+  .score-board { display: flex; align-items: center; gap: 12px; }
+  .score-display {
+    background: var(--navy-mid);
+    border: 1.5px solid rgba(240,180,41,0.35);
+    border-radius: 40px;
+    padding: 6px 18px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #fff;
+    display: flex; align-items: center; gap: 6px;
+    transition: var(--transition);
+  }
+  .score-display .score-val { color: var(--score-gold); font-size: 1.2rem; font-weight: 800; }
+  .submit-all-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    color: #2a2210;
+    border: none;
+    border-radius: 40px;
+    padding: 8px 20px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: 0 2px 10px rgba(240,180,41,0.45);
+    white-space: nowrap;
+  }
+  .submit-all-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 18px rgba(240,180,41,0.55); }
+  .submit-all-btn:active { transform: translateY(0); }
+
+  /* ── MAIN LAYOUT ── */
+  .main-wrap { max-width: 860px; margin: 0 auto; padding: 28px 16px 60px; }
+
+  /* ── TABS ── */
+  .tabs-bar {
+    display: flex; gap: 6px;
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 6px;
+    box-shadow: var(--shadow);
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    flex: 1; min-width: 90px;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-soft);
+    cursor: pointer;
+    transition: var(--transition);
+    white-space: nowrap;
+    text-align: center;
+  }
+  .tab-btn:hover:not(.locked) { background: var(--gray-1); color: var(--navy); }
+  .tab-btn.active {
+    background: var(--navy);
+    color: var(--accent);
+    box-shadow: 0 2px 10px rgba(31,36,48,0.3);
+  }
+  .tab-btn.locked { color: var(--locked); cursor: not-allowed; position: relative; }
+  .tab-btn .lock-icon { font-size: 0.75rem; margin-left: 3px; }
+
+  /* ── TAB PANELS ── */
+  .tab-panel { display: none; animation: fadeUp 0.32s ease; }
+  .tab-panel.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── SECTION HEADER ── */
+  .section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .section-badge {
+    background: var(--navy);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 4px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .section-title { font-size: 1.1rem; font-weight: 700; color: var(--navy); }
+  .section-desc { font-size: 0.82rem; color: var(--text-soft); margin-top: 2px; }
+
+  /* ── QUESTION CARD ── */
+  .q-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 24px 26px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow);
+    border: 1.5px solid var(--gray-1);
+    transition: border-color var(--transition);
+  }
+  .q-card.answered { border-color: var(--accent); }
+  .q-num {
+    display: inline-block;
+    background: var(--accent);
+    color: #2a2210;
+    font-size: 0.72rem;
+    font-weight: 800;
+    border-radius: 20px;
+    padding: 2px 10px;
+    margin-bottom: 10px;
+    letter-spacing: 0.06em;
+  }
+  .q-context {
+    background: linear-gradient(135deg, #fdf6e3, #fbf2dc);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    font-size: 0.86rem;
+    color: var(--text-soft);
+    line-height: 1.65;
+  }
+  .q-context strong { color: var(--navy); }
+  .q-text { font-size: 0.98rem; font-weight: 600; color: var(--text); margin-bottom: 14px; line-height: 1.6; }
+
+  /* ── CHOICE OPTIONS ── */
+  .choices { display: flex; flex-direction: column; gap: 8px; }
+  .choice-label {
+    display: flex; align-items: flex-start; gap: 10px;
+    border: 1.5px solid var(--gray-1);
+    border-radius: var(--radius-sm);
+    padding: 11px 14px;
+    cursor: pointer;
+    transition: var(--transition);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+  .choice-label:hover { border-color: var(--accent); background: var(--accent-glow); }
+  .choice-label input[type="radio"] { display: none; }
+  .choice-label.selected { border-color: var(--accent); background: var(--accent-glow); }
+  .choice-label.correct  { border-color: var(--correct); background: var(--correct-bg); color: #0a6644; font-weight: 600; }
+  .choice-label.wrong    { border-color: var(--wrong);   background: var(--wrong-bg);   color: #8b1a2e; text-decoration: line-through; }
+  .choice-letter {
+    flex-shrink: 0;
+    width: 24px; height: 24px;
+    border: 1.5px solid var(--gray-2);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 700;
+    transition: var(--transition);
+  }
+  .choice-label.selected .choice-letter { background: var(--accent); border-color: var(--accent); color: #2a2210; }
+  .choice-label.correct  .choice-letter { background: var(--correct); border-color: var(--correct); color: #fff; }
+  .choice-label.wrong    .choice-letter { background: var(--wrong);   border-color: var(--wrong);   color: #fff; }
+
+  /* ── FILL BLANK ── */
+  .fill-input {
+    width: 100%;
+    border: 1.5px solid var(--gray-1);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 0.95rem;
+    color: var(--text);
+    background: #fdfcf8;
+    transition: var(--transition);
+    outline: none;
+  }
+  .fill-input:focus { border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px var(--accent-glow); }
+  .fill-input.correct { border-color: var(--correct); background: var(--correct-bg); color: #0a6644; }
+  .fill-input.wrong   { border-color: var(--wrong);   background: var(--wrong-bg);   color: #8b1a2e; }
+
+  /* ── SUBMIT BTN (per card) ── */
+  .submit-card-btn {
+    margin-top: 14px;
+    background: var(--navy);
+    color: var(--accent);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 9px 22px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .submit-card-btn:hover { background: var(--navy-light); transform: translateY(-1px); }
+  .submit-card-btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+  /* ── FEEDBACK BLOCK ── */
+  .feedback { margin-top: 14px; border-radius: var(--radius-sm); padding: 12px 16px; font-size: 0.86rem; line-height: 1.65; display: none; }
+  .feedback.show { display: block; animation: fadeUp 0.25s ease; }
+  .feedback.correct-fb { background: var(--correct-bg); border: 1px solid rgba(29,184,122,0.3); color: #0a6644; }
+  .feedback.wrong-fb   { background: var(--wrong-bg);   border: 1px solid rgba(229,62,90,0.3);  color: #8b1a2e; }
+  .feedback-icon { font-size: 1.1rem; margin-right: 6px; }
+  .feedback strong { font-weight: 700; }
+
+  /* ── HINT TOGGLE ── */
+  .hint-toggle {
+    margin-top: 14px;
+    background: transparent;
+    border: 1.5px solid var(--accent-deep);
+    color: var(--accent-deep);
+    border-radius: var(--radius-sm);
+    padding: 8px 18px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .hint-toggle:hover { background: var(--accent-glow); }
+  .hint-body {
+    margin-top: 12px;
+    background: linear-gradient(135deg, #fdf8ea, #fffdf6);
+    border: 1px solid rgba(240,180,41,0.3);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    font-size: 0.88rem;
+    line-height: 1.7;
+    color: var(--text-soft);
+    display: none;
+  }
+  .hint-body.open { display: block; animation: fadeUp 0.22s ease; }
+  .hint-body h4 { color: var(--navy); font-size: 0.88rem; margin-bottom: 6px; }
+  .hint-body ul { padding-left: 18px; }
+  .hint-body ul li { margin-bottom: 4px; }
+
+  /* ── RESULT OVERLAY ── */
+  .result-overlay { display: none; position: fixed; inset: 0; background: rgba(31,36,48,0.65); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+  .result-overlay.show { display: flex; animation: fadeUp 0.3s ease; }
+  .result-card { background: var(--card); border-radius: 20px; padding: 40px 36px; max-width: 420px; width: 90%; text-align: center; box-shadow: var(--shadow-lg); border-top: 5px solid var(--accent); }
+  .result-emoji { font-size: 3.5rem; margin-bottom: 10px; }
+  .result-score { font-size: 2.8rem; font-weight: 900; color: var(--navy); }
+  .result-score span { font-size: 1.2rem; font-weight: 600; color: var(--gray-3); }
+  .result-comment { font-size: 1rem; color: var(--text-soft); margin: 12px 0 20px; line-height: 1.6; }
+  .result-close { background: var(--navy); color: var(--accent); border: none; border-radius: 40px; padding: 12px 32px; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: var(--transition); }
+  .result-close:hover { background: var(--navy-light); }
+
+  /* ── CONCEPT TREE ── */
+  .tree-wrap { padding: 4px 0; }
+  .tree-label {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 9px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 0.91rem;
+    font-weight: 600;
+    color: var(--navy);
+    transition: background var(--transition);
+    user-select: none;
+  }
+  .tree-label:hover { background: var(--gray-1); }
+  .tree-arrow {
+    flex-shrink: 0;
+    display: inline-block;
+    width: 18px; height: 18px;
+    border-radius: 4px;
+    background: var(--navy);
+    color: var(--accent);
+    font-size: 0.65rem;
+    font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform var(--transition);
+    margin-top: 2px;
+  }
+  .tree-node.open > .tree-label .tree-arrow { transform: rotate(90deg); }
+  .tree-children { display: none; padding-left: 24px; border-left: 2px solid var(--gray-1); margin-left: 22px; margin-top: 2px; margin-bottom: 4px; }
+  .tree-node.open > .tree-children { display: block; animation: fadeUp 0.2s ease; }
+  .tree-leaf { padding: 7px 14px; font-size: 0.86rem; color: var(--text-soft); line-height: 1.6; border-radius: var(--radius-sm); }
+  .tree-leaf:hover { background: var(--gray-1); }
+  .mis-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--warn-bg);
+    border: 1.5px solid var(--warn);
+    color: var(--warn);
+    font-size: 0.72rem;
+    font-weight: 800;
+    border-radius: 20px;
+    padding: 1px 9px;
+    margin-left: 6px;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+  .mis-alert {
+    background: var(--warn-bg);
+    border-left: 3px solid var(--warn);
+    border-radius: 0 8px 8px 0;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    color: #a04000;
+    margin: 4px 0 6px 14px;
+    line-height: 1.6;
+  }
+  .tree-section-title {
+    font-size: 1rem; font-weight: 800; color: var(--navy);
+    margin: 20px 0 6px;
+    padding: 8px 14px;
+    background: var(--gray-1);
+    border-radius: var(--radius-sm);
+    border-left: 4px solid var(--accent);
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(60px);
+    background: var(--navy);
+    color: var(--accent);
+    border-radius: 40px;
+    padding: 12px 28px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    box-shadow: var(--shadow-lg);
+    z-index: 300;
+    transition: transform 0.35s cubic-bezier(0.4,0,0.2,1), opacity 0.35s;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  /* table style inside context */
+  .ctx-table { width:100%; border-collapse:collapse; font-size:0.83rem; margin-top:6px; }
+  .ctx-table th, .ctx-table td { padding:5px 8px; border:1px solid #e3d9b8; text-align:center; }
+  .ctx-table th { background: rgba(240,180,41,0.18); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .topbar { padding: 0 14px; }
+    .topbar-title { font-size: 0.88rem; }
+    .submit-all-btn { font-size: 0.78rem; padding: 7px 14px; }
+    .main-wrap { padding: 16px 10px 60px; }
+    .q-card { padding: 18px 16px; }
+    .tabs-bar { gap: 4px; padding: 4px; }
+    .tab-btn { font-size: 0.75rem; padding: 8px 4px; min-width: 60px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="topbar-title">
+    <span class="icon">🧬</span>
+    <div>
+      <div>生物第二單元：遺傳</div>
+      <div style="font-size:0.7rem;font-weight:400;opacity:0.65;margin-top:1px;">孟德爾定律・染色體・DNA與RNA・基因轉殖</div>
+    </div>
+  </div>
+  <div class="score-board">
+    <div class="score-display">分數 <span class="score-val" id="liveScore">0</span> / <span id="totalPossible">5</span></div>
+    <button class="submit-all-btn" onclick="submitAll()">📋 提交試卷</button>
+  </div>
+</header>
+
+<!-- MAIN -->
+<div class="main-wrap">
+
+  <!-- TABS -->
+  <div class="tabs-bar" role="tablist">
+    <button class="tab-btn active" onclick="switchTab(0)" id="tab0">📝 客觀題</button>
+    <button class="tab-btn" onclick="switchTab(1)" id="tab1">💬 深層問答</button>
+    <button class="tab-btn" onclick="switchTab(2)" id="tab2">🔬 拓展思辨</button>
+    <button class="tab-btn locked" onclick="tryLockedTab()" id="tab3">🔍 概念圖 <span class="lock-icon">🔒</span></button>
+  </div>
+
+  <!-- ════ TAB 0 : 客觀題 ════ -->
+  <div class="tab-panel active" id="panel0">
+    <div class="section-header">
+      <div>
+        <div class="section-badge">SECTION A</div>
+        <div class="section-title">客觀題（單選 + 填空）</div>
+        <div class="section-desc">每題 1 分，共 5 題。作答後點選「確認答案」即時批改。</div>
+      </div>
+    </div>
+
+    <!-- Q1 -->
+    <div class="q-card" id="qcard-1">
+      <div class="q-num">第 1 題 · 單選</div>
+      <div class="q-context">
+        🩸 <strong>情境：</strong>陳先生的血型是A型，陳太太的血型是B型。已知ABO血型由 I<sup>A</sup>、I<sup>B</sup>、i 三種等位基因控制，I<sup>A</sup>與I<sup>B</sup>對i皆為顯性，I<sup>A</sup>與I<sup>B</sup>之間互為共顯性。
+      </div>
+      <div class="q-text">若陳先生與陳太太的基因型皆為異型合子（I<sup>A</sup>i 與 I<sup>B</sup>i），他們的子女最多會出現哪些血型？</div>
+      <div class="choices" id="choices-1">
+        <label class="choice-label" data-val="A"><input type="radio" name="q1" value="A"><span class="choice-letter">A</span>A型、B型</label>
+        <label class="choice-label" data-val="B"><input type="radio" name="q1" value="B"><span class="choice-letter">B</span>A型、B型、AB型</label>
+        <label class="choice-label" data-val="C"><input type="radio" name="q1" value="C"><span class="choice-letter">C</span>A型、B型、O型</label>
+        <label class="choice-label" data-val="D"><input type="radio" name="q1" value="D"><span class="choice-letter">D</span>A型、B型、AB型、O型</label>
+      </div>
+      <button class="submit-card-btn" onclick="submitMC(1,'D','I^Ai × I^Bi 的組合可產生 I^AI^B（AB型）、I^Ai（A型）、I^Bi（B型）、ii（O型）四種子代基因型，故最多可出現全部四種血型。這是異型合子親代雜交的典型九宮格／棋盤格分析。')">確認答案</button>
+      <div class="feedback" id="fb-1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="q-card" id="qcard-2">
+      <div class="q-num">第 2 題 · 單選</div>
+      <div class="q-context">
+        🌸 <strong>情境：</strong>園藝師發現，同一品種的大繡球花種在不同土壤中會開出不同顏色的花：種在含鋁離子多的酸性土壤中開藍花，種在鋁離子少的土壤中開紅花。
+      </div>
+      <div class="q-text">這個現象最適合用來說明下列哪一個生物學概念？</div>
+      <div class="choices" id="choices-2">
+        <label class="choice-label" data-val="A"><input type="radio" name="q2" value="A"><span class="choice-letter">A</span>分離律：成對的遺傳因子在形成配子時會互相分離</label>
+        <label class="choice-label" data-val="B"><input type="radio" name="q2" value="B"><span class="choice-letter">B</span>性狀的表現可能受環境因子影響，並非完全由基因決定</label>
+        <label class="choice-label" data-val="C"><input type="radio" name="q2" value="C"><span class="choice-letter">C</span>獨立分配律：不同對的遺傳因子可自由組合</label>
+        <label class="choice-label" data-val="D"><input type="radio" name="q2" value="D"><span class="choice-letter">D</span>多基因遺傳：性狀由多對基因共同決定</label>
+      </div>
+      <button class="submit-card-btn" onclick="submitMC(2,'B','大繡球花的花色由花青素決定，但土壤中鋁離子的多寡（環境因子）會影響花青素呈現的顏色：鋁離子多時花呈藍色，鋁離子少時呈紅色。這說明同一基因型，在不同環境下可能表現出不同的表型，即性狀受環境因子影響，並非全由基因型決定。')">確認答案</button>
+      <div class="feedback" id="fb-2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="q-card" id="qcard-3">
+      <div class="q-num">第 3 題 · 單選</div>
+      <div class="q-context">
+        🧫 <strong>情境：</strong>科學家分析一段雙股DNA，其中一股的含氮鹼基序列為 ATCGC，已知該股共有13個氫鍵。
+      </div>
+      <div class="q-text">已知A與T配對形成2個氫鍵，C與G配對形成3個氫鍵。根據鹼基互補配對原則，這段DNA雙股共有幾個氫鍵？</div>
+      <div class="choices" id="choices-3">
+        <label class="choice-label" data-val="A"><input type="radio" name="q3" value="A"><span class="choice-letter">A</span>10個</label>
+        <label class="choice-label" data-val="B"><input type="radio" name="q3" value="B"><span class="choice-letter">B</span>11個</label>
+        <label class="choice-label" data-val="C"><input type="radio" name="q3" value="C"><span class="choice-letter">C</span>13個</label>
+        <label class="choice-label" data-val="D"><input type="radio" name="q3" value="D"><span class="choice-letter">D</span>15個</label>
+      </div>
+      <button class="submit-card-btn" onclick="submitMC(3,'C','此題的關鍵是：雙股DNA中兩股鹼基互補配對，氫鍵是兩股之間共用的連結，並非各自獨立存在。因此題目已告知「其中一股」對應的氫鍵總數為13個，這就是整段雙股DNA的氫鍵總數（每個A-T或C-G配對的氫鍵，是橫跨兩股的，不會重複計算）。序列ATCGC中A=1、T=1、C=2、G=1，氫鍵數＝1×2(A-T)+1×2(T-A)+2×3(C-G)+1×3(G-C)，需注意題目設計著重在「氫鍵橫跨兩股、不重複計數」的概念。')">確認答案</button>
+      <div class="feedback" id="fb-3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="q-card" id="qcard-4">
+      <div class="q-num">第 4 題 · 單選</div>
+      <div class="q-context">
+        🧪 <strong>情境：</strong>研究人員利用基因轉殖技術，將人類胰島素基因放入細菌的質體中，再將重組DNA送入大腸桿菌，使其大量生產胰島素以治療糖尿病患者。
+      </div>
+      <div class="q-text">下列關於此基因轉殖過程的敘述，何者正確？</div>
+      <div class="choices" id="choices-4">
+        <label class="choice-label" data-val="A"><input type="radio" name="q4" value="A"><span class="choice-letter">A</span>需使用限制酶將質體與目標基因切開成具相同單股末端的片段，再用DNA連接酶接合</label>
+        <label class="choice-label" data-val="B"><input type="radio" name="q4" value="B"><span class="choice-letter">B</span>細菌的細胞核可直接容納外來的人類DNA進行轉錄</label>
+        <label class="choice-label" data-val="C"><input type="radio" name="q4" value="C"><span class="choice-letter">C</span>質體是細菌染色體的一部分，無法獨立於染色體之外複製</label>
+        <label class="choice-label" data-val="D"><input type="radio" name="q4" value="D"><span class="choice-letter">D</span>大腸桿菌缺乏核糖體，須另外添加才能合成胰島素蛋白</label>
+      </div>
+      <button class="submit-card-btn" onclick="submitMC(4,'A','基因轉殖的標準流程：先用限制酶切開質體DNA與含目標基因的DNA，使兩者切口都呈現相同的單股黏性末端，再以DNA連接酶將目標基因接入質體中形成重組DNA，最後送入宿主細菌內複製、轉錄、轉譯。細菌沒有細胞核（原核生物），質體是獨立於染色體外的小型環狀DNA，可自主複製；細菌本身具有核糖體可進行轉譯合成蛋白質。')">確認答案</button>
+      <div class="feedback" id="fb-4"></div>
+    </div>
+
+    <!-- Q5 : 填空 -->
+    <div class="q-card" id="qcard-5">
+      <div class="q-num">第 5 題 · 填空</div>
+      <div class="q-context">
+        👨‍👩‍👧 <strong>情境：</strong>某家族中，一種隱性性聯遺傳疾病（位於X染色體上）在家族中傳遞。母親為帶因者（Xᴬ Xᵃ，未發病），父親正常（Xᴬ Y）。
+      </div>
+      <div class="q-text">若這對父母生下兒子，兒子患病的機率是多少？（請輸入百分比數字，例如「50」代表50%）</div>
+      <input class="fill-input" id="fill-5" type="text" placeholder="輸入答案（數字）…" oninput="document.getElementById('qcard-5').classList.add('answered')">
+      <button class="submit-card-btn" onclick="submitFill(5,['50'],'母親Xᴬ Xᵃ會產生Xᴬ與Xᵃ兩種卵子（各1/2機率）；父親Xᴬ Y提供Y給兒子。因此兒子的基因型可能是Xᴬ Y（正常）或Xᵃ Y（患病），各佔1/2機率，所以兒子患病機率為50%。這是性聯遺傳的典型現象：母親為帶因者時，兒子由於只有一條X染色體，沒有另一個顯性等位基因可以掩蓋隱性基因，因此患病機率比女兒高出許多（女兒患病機率為0%，因為必為Xᴬ Xᵃ或Xᴬ Xᴬ）。')">確認答案</button>
+      <div class="feedback" id="fb-5"></div>
+    </div>
+  </div><!-- /panel0 -->
+
+  <!-- ════ TAB 1 : 深層問答 ════ -->
+  <div class="tab-panel" id="panel1">
+    <div class="section-header">
+      <div>
+        <div class="section-badge">SECTION B</div>
+        <div class="section-title">課文深層問答</div>
+        <div class="section-desc">共 3 題。展開「提示與參考答案」自行核對，盡量先獨立作答！</div>
+      </div>
+    </div>
+
+    <!-- SQ1 -->
+    <div class="q-card">
+      <div class="q-num">第 6 題 · 問答</div>
+      <div class="q-context">🌱 <strong>情境：</strong>孟德爾以豌豆為材料，發現一對等位基因在親代雜交後的F2世代呈現3：1的比例。</div>
+      <div class="q-text">請說明孟德爾「分離律」的具體內容，並用染色體與基因的動態變化來解釋為什麼F2會出現3：1的表型比例。</div>
+      <textarea class="fill-input" rows="4" style="resize:vertical;" placeholder="在此輸入你的答案…"></textarea>
+      <button class="hint-toggle" onclick="toggleHint(this)">💡 顯示答題提示與參考答案 ▼</button>
+      <div class="hint-body">
+        <h4>📌 參考答案要點</h4>
+        <ul>
+          <li><strong>分離律</strong>：個體內的遺傳因子（等位基因）成對存在，形成配子時，成對的因子會互相分離，每個配子只獲得其中一個。</li>
+          <li><strong>染色體對應機制</strong>：減數分裂時，同源染色體互相分離，配子只具有同源染色體中的一條，這與遺傳因子的分離完全相符。</li>
+          <li><strong>3：1比例的成因</strong>：以Aa×Aa為例，雙親各產生A與a兩種配子（各1/2機率），隨機組合得到AA：Aa：aA：aa＝1：2：1。由於A對a為顯性，AA與Aa（共3份）都表現顯性性狀，僅aa（1份）表現隱性性狀，故顯性：隱性＝3：1。</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- SQ2 -->
+    <div class="q-card">
+      <div class="q-num">第 7 題 · 問答</div>
+      <div class="q-context">🧬 <strong>情境：</strong>分子生物學中心法則描述了遺傳訊息如何從DNA表現為蛋白質性狀。</div>
+      <div class="q-text">請說明「轉錄」與「轉譯」的差異，包括發生場所、模板分子、產物，以及mRNA、tRNA、rRNA三種RNA在此過程中各自扮演的角色。</div>
+      <textarea class="fill-input" rows="4" style="resize:vertical;" placeholder="在此輸入你的答案…"></textarea>
+      <button class="hint-toggle" onclick="toggleHint(this)">💡 顯示答題提示與參考答案 ▼</button>
+      <div class="hint-body">
+        <h4>📌 參考答案要點</h4>
+        <ul>
+          <li><strong>轉錄</strong>：場所為細胞核（原核生物在細胞質）；以DNA其中一股為模板，由RNA聚合酶催化合成單股mRNA；目的是將DNA的遺傳訊息抄錄到RNA上。</li>
+          <li><strong>轉譯</strong>：場所為細胞質中的核糖體；以mRNA為模板，依密碼子（3個核苷酸為一組）決定胺基酸順序，合成多肽鏈（蛋白質）。</li>
+          <li><strong>三種RNA角色</strong>：mRNA攜帶DNA的遺傳指令，決定胺基酸排列順序；tRNA一端攜帶胺基酸，另一端的反密碼子與mRNA的密碼子配對，負責「翻譯」與「搬運」；rRNA與蛋白質共同組成核糖體，是轉譯進行的場所結構。</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- SQ3 -->
+    <div class="q-card">
+      <div class="q-num">第 8 題 · 問答</div>
+      <div class="q-context">🩺 <strong>情境：</strong>鐮形血球貧血症是由於血紅素基因發生點突變（一個鹼基由T突變為A）所造成。</div>
+      <div class="q-text">請說明DNA鹼基序列的微小突變，如何一步步影響到蛋白質結構、紅血球形態，最終造成嚴重貧血的臨床症狀？請依照「DNA→RNA→蛋白質→細胞→疾病」的層次說明。</div>
+      <textarea class="fill-input" rows="4" style="resize:vertical;" placeholder="在此輸入你的答案…"></textarea>
+      <button class="hint-toggle" onclick="toggleHint(this)">💡 顯示答題提示與參考答案 ▼</button>
+      <div class="hint-body">
+        <h4>📌 參考答案要點</h4>
+        <ul>
+          <li><strong>DNA層次</strong>：血紅素基因中一個鹼基由T突變為A（CTT→CAT），改變了該位置的遺傳密碼。</li>
+          <li><strong>RNA層次</strong>：轉錄後的mRNA密碼子隨之改變（GAA→GUA），對應的胺基酸由麩胺酸變為纖胺酸。</li>
+          <li><strong>蛋白質層次</strong>：胺基酸序列改變導致血紅素蛋白的三維結構改變，由原本球狀均勻分布變成易聚集成纖維狀。</li>
+          <li><strong>細胞與疾病層次</strong>：異常血紅素聚集使紅血球從正常的雙凹圓盤狀變形為鎌刀狀，鎌形紅血球攜氧能力下降、容易堵塞血管、易破裂，導致嚴重貧血症狀。這是「一個鹼基的改變如何層層放大成全身性疾病」的經典例子。</li>
+        </ul>
+      </div>
+    </div>
+  </div><!-- /panel1 -->
+
+  <!-- ════ TAB 2 : 拓展思辨 ════ -->
+  <div class="tab-panel" id="panel2">
+    <div class="section-header">
+      <div>
+        <div class="section-badge">SECTION C</div>
+        <div class="section-title">拓展思辨</div>
+        <div class="section-desc">共 2 題，考驗跨概念整合能力。展開提示前先獨立思考！</div>
+      </div>
+    </div>
+
+    <!-- TQ1 -->
+    <div class="q-card">
+      <div class="q-num">第 9 題 · 思辨</div>
+      <div class="q-context">
+        🌽 <strong>情境：</strong>基因轉殖玉米被植入「抗蟲害基因」（來自蘇力菌的Bt蛋白基因），讓玉米自身能產生對蟲害有毒的蛋白質，減少農藥的噴灑。然而，部分科學家擔心長期種植可能導致「抗Bt害蟲」的演化，並對非目標昆蟲（如蝴蝶）造成衝擊。
+      </div>
+      <div class="q-text">
+        （1）請從「天擇」與「族群遺傳」的角度，解釋為何長期種植Bt玉米可能導致害蟲演化出抗性。<br>
+        （2）基因轉殖技術除了安全性問題外，還有哪些倫理或環境層面的潛在風險？請列舉至少兩項並簡要說明。
+      </div>
+      <textarea class="fill-input" rows="5" style="resize:vertical;" placeholder="在此輸入你的分析…"></textarea>
+      <button class="hint-toggle" onclick="toggleHint(this)">💡 顯示答題提示與參考答案 ▼</button>
+      <div class="hint-body">
+        <h4>📌 參考思路</h4>
+        <ul>
+          <li><strong>（1）天擇與抗性演化</strong>：害蟲族群中本來就存在少數對Bt蛋白具天然抗性的個體（基因變異）。長期且大面積種植Bt玉米時，沒有抗性的害蟲被淘汰，有抗性的個體存活並大量繁殖，導致抗性基因頻率在族群中逐代上升，最終演化出抗Bt害蟲，這正是達爾文天擇說「適者生存」的體現。</li>
+          <li><strong>（2）潛在風險（任選兩項）</strong>：① 花粉散逸造成基因汙染，使野生種或非基改作物的基因庫受影響；② 對非目標物種（如授粉昆蟲、蝴蝶）的生態衝擊；③ 種子專利與糧食自主權的倫理爭議；④ 長期食用安全性尚待更多研究驗證；⑤ 個人隱私權保護（基因資料相關技術延伸的議題）。</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- TQ2 -->
+    <div class="q-card">
+      <div class="q-num">第 10 題 · 思辨</div>
+      <div class="q-context">
+        🔬 <strong>情境：</strong>PCR（聚合酶連鎖反應）技術可以在生物體外，將極微量的DNA片段大量複製，廣泛應用於親緣鑑定、疾病診斷及刑事鑑識。其原理與細胞內DNA複製的「半保留複製」概念有相似之處，但操作環境完全不同（試管 vs. 活細胞）。
+      </div>
+      <div class="q-text">
+        請比較PCR技術與細胞內DNA複製的「相似處」與「關鍵差異」（至少各兩點），並說明為什麼PCR需要經歷「變性、接合、延伸」三個溫度循環步驟，而細胞內複製不需要這樣的溫度變化？
+      </div>
+      <textarea class="fill-input" rows="5" style="resize:vertical;" placeholder="在此輸入你的分析…"></textarea>
+      <button class="hint-toggle" onclick="toggleHint(this)">💡 顯示答題提示與參考答案 ▼</button>
+      <div class="hint-body">
+        <h4>📌 參考答案要點</h4>
+        <ul>
+          <li><strong>相似處</strong>：①都以DNA單股作為模板，依鹼基互補配對原則合成新股；②都需要DNA聚合酶（PCR用耐熱的Taq聚合酶）催化核苷酸的接合；③產物都是與模板序列相同的雙股DNA，原理都是半保留複製。</li>
+          <li><strong>關鍵差異</strong>：①細胞內複製由解旋酶等酵素「酵素解開」雙股螺旋，PCR則用高溫（90~95℃）使雙股「物理性分離」；②細胞內複製需要引子酶合成RNA引子，PCR則需人工添加已知序列的DNA引子（Primer）；③細胞內複製在恆定的體溫環境下進行，PCR需要反覆變溫循環。</li>
+          <li><strong>為何PCR需要溫度循環</strong>：因為PCR在試管中沒有細胞內精密的酵素系統（如解旋酶）來物理性分開雙股，必須靠高溫使雙股DNA變性分離；而引子要準確黏合到目標序列，需要降溫使其穩定接合；延伸步驟則需回升至Taq聚合酶的最適溫度（72℃）進行催化。細胞內複製則在酵素的協助下於體溫範圍內就能依序完成解旋、引子合成與延伸，不需劇烈的溫度變化。</li>
+        </ul>
+      </div>
+    </div>
+  </div><!-- /panel2 -->
+
+  <!-- ════ TAB 3 : 本章核心概念圖（初始鎖定） ════ -->
+  <div class="tab-panel" id="panel3">
+    <div class="section-header">
+      <div>
+        <div class="section-badge">REVIEW</div>
+        <div class="section-title">🔍 本章核心概念圖</div>
+        <div class="section-desc">點擊節點展開，🔶 橘紅標籤為高頻迷思概念，請特別注意！</div>
+      </div>
+    </div>
+
+    <div class="tree-wrap">
+
+      <!-- BLOCK 1: 孟德爾遺傳法則 -->
+      <div class="tree-section-title">🌱 一、孟德爾的遺傳法則</div>
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> 孟德爾與豌豆實驗</div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 孟德爾（1822~1884），奧地利修士，被稱為「遺傳學之父」</div>
+          <div class="tree-leaf">• 以豌豆為材料：性狀容易區別、生長期短、自花授粉（易得純品系）</div>
+          <div class="tree-leaf">• 觀察7種性狀：花色、花的著生位置、種子顏色、種子形狀、豆莢形狀、豆莢顏色、莖的高度</div>
+        </div>
+      </div>
+
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> 分離律（單性雜交）</div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 定義：只針對單一性狀觀察的雜交實驗</div>
+          <div class="tree-leaf">• F2結果：顯性：隱性≈3：1</div>
+          <div class="tree-leaf">• 結論：成對的遺傳因子在形成配子時會互相分離，配子只帶有其中一個</div>
+          <div class="mis-alert">⚠️ <strong>迷思提醒：3：1的比例是統計上的期望值，受樣本數多寡影響，小樣本可能與期望值有落差，並非每次實驗都精確得到3：1！</strong></div>
+        </div>
+      </div>
+
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> 獨立分配律（雙性雜交）</div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 定義：同時觀察兩對性狀的雜交實驗</div>
+          <div class="tree-leaf">• F2結果：4種表型比例為9：3：3：1</div>
+          <div class="tree-leaf">• 結論：形成配子時，不同對（非同源染色體上）的因子可自由組合到同一配子中</div>
+          <div class="mis-alert">⚠️ <strong>迷思提醒：獨立分配律僅適用於「位於不同對染色體上」的基因。若兩基因位於同一條染色體上（連鎖基因），則不符合自由組合，這是常見誤解！</strong></div>
+        </div>
+      </div>
+
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> 遺傳學常用名詞</div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 性狀：生物形態、結構或生理特性的總稱（如花色、莖高）</div>
+          <div class="tree-leaf">• 表徵：一性狀的不同表現型態（如紫花、白花）</div>
+          <div class="tree-leaf">• 等位基因（對偶基因）：決定性狀的成對遺傳因子</div>
+          <div class="tree-leaf">• 同型合子（如AA、aa）vs. 異型合子（如Aa）</div>
+          <div class="tree-leaf">• 基因型（如Aa）vs. 表（現）型（如高莖）</div>
+          <div class="tree-leaf">• 試交：顯性個體與隱性同型合子（如aa）交配，以測定基因型</div>
+        </div>
+      </div>
+
+      <!-- BLOCK 2: 複等位基因與多基因遺傳 -->
+      <div class="tree-section-title">🩸 二、複等位基因與多基因遺傳</div>
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> ABO血型系統<span class="mis-tag">⚠️ 高頻考點</span></div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 由I^A、I^B、i三個等位基因控制（複等位基因，同一性狀有3種以上基因型）</div>
+          <div class="tree-leaf">• I^A、I^B對i為顯性；I^A與I^B之間互為共顯性</div>
+          <div class="tree-leaf">• A型：I^AI^A或I^Ai；B型：I^BI^B或I^Bi；AB型：I^AI^B；O型：ii</div>
+          <div class="tree-leaf">• 全能輸血者：O型（紅血球不具A、B抗原）；全能受血者：AB型（血漿不具抗A、抗B抗體）</div>
+          <div class="mis-alert">⚠️ <strong>迷思提醒：AB型的人不可能生出O型的子女（因為AB型必帶I^A與I^B，不可能傳i給雙親都需要帶i才可能生O型）；O型 × O型必生O型子女。</strong></div>
+        </div>
+      </div>
+
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> Rh血型系統</div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 與ABO血型獨立遺傳，互不影響</div>
+          <div class="tree-leaf">• 依紅血球上D抗原的有無分為Rh陽性（有D抗原）與Rh陰性（無D抗原）</div>
+          <div class="tree-leaf">• 在台灣：Rh陽性約99.5%以上，Rh陰性僅約0.5%（罕見）</div>
+        </div>
+      </div>
+
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> 多基因遺傳與環境因子影響</div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 多基因遺傳：性狀由兩對以上基因共同決定（如果實重量、膚色）</div>
+          <div class="tree-leaf">• 環境因子可影響性狀表現：膚色（光線）、異葉水蓑衣葉形（水）、喜馬拉雅兔毛色（溫度）、大繡球花花色（鋁離子）</div>
+          <div class="mis-alert">⚠️ <strong>迷思提醒：性狀表現＝基因型＋環境因子的共同作用，並非所有性狀都完全由基因決定！</strong></div>
+        </div>
+      </div>
+
+      <!-- BLOCK 3: 染色體與性聯遺傳 -->
+      <div class="tree-section-title">🧬 三、染色體與性聯遺傳</div>
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> 染色體學說</div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 1902年薩頓（Sutton）與波維里（Boveri）提出：基因位於染色體上</div>
+          <div class="tree-leaf">• 染色體動態與孟德爾遺傳因子動態相符：同源染色體分離↔成對因子分離；非同源染色體自由組合↔非成對因子自由組合</div>
+        </div>
+      </div>
+
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> 性染色體</div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 史蒂文斯（Stevens）以麵包蟲發現雌雄染色體形態大小不一致</div>
+          <div class="tree-leaf">• 威爾森（Wilson）命名「性染色體」</div>
+          <div class="tree-leaf">• 人類46條染色體（23對同源染色體）：22對體染色體＋1對性染色體</div>
+          <div class="tree-leaf">• 女性：XX；男性：XY</div>
+        </div>
+      </div>
+
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> 性聯遺傳<span class="mis-tag">⚠️ 必考重點</span></div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 定義：基因位於性染色體（多為X染色體）上，遺傳表現與性別有關</div>
+          <div class="tree-leaf">• 常見性聯遺傳病：紅綠色盲、血友病（皆為X染色體隱性遺傳）</div>
+          <div class="tree-leaf">• 母親帶因（X^A X^a）× 父親正常（X^A Y）→ 兒子1/2患病、女兒不患病但1/2帶因</div>
+          <div class="mis-alert">⚠️ <strong>核心迷思：性聯隱性遺傳病男性患病率通常高於女性！因為男性只有一條X染色體，沒有另一個顯性基因可以掩蓋隱性基因；女性需要兩條X都帶隱性基因才會患病，機率較低。</strong></div>
+        </div>
+      </div>
+
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> 染色質與染色體</div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 成分都是DNA＋蛋白質</div>
+          <div class="tree-leaf">• 染色質：鬆散絲狀，存在於間期</div>
+          <div class="tree-leaf">• 染色體：緊縮捲繞的短桿狀，存在於細胞分裂期</div>
+          <div class="tree-leaf">• 染色體結構：二分體形態，含中節與著絲點，著絲點可連接紡錘絲</div>
+        </div>
+      </div>
+
+      <!-- BLOCK 4: 核酸與中心法則 -->
+      <div class="tree-section-title">⚗️ 四、核酸的結構與中心法則</div>
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> DNA與RNA的化學組成<span class="mis-tag">⚠️ 高頻錯誤</span></div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 基本單位：核苷酸＝磷酸基＋五碳醣＋含氮鹼基</div>
+          <div class="tree-leaf">• DNA：去氧核糖核酸，五碳醣為去氧核糖，含A、T、C、G四種鹼基</div>
+          <div class="tree-leaf">• RNA：核糖核酸，五碳醣為核糖，含A、U、C、G四種鹼基</div>
+          <div class="mis-alert">⚠️ <strong>核心迷思：RNA中含尿嘧啶（U），不含DNA中的胸腺嘧啶（T）！且A-T配對形成2個氫鍵，C-G配對形成3個氫鍵，計算氫鍵總數時要特別注意題目給的是單股還是雙股的數值。</strong></div>
+        </div>
+      </div>
+
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> DNA的結構與發現</div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 1953年華生（Watson）與克里克（Crick）依據弗蘭克林的X光繞射圖，提出雙股螺旋模型</div>
+          <div class="tree-leaf">• 骨架：去氧核糖＋磷酸基；橫梯：含氮鹼基（A-T配對，C-G配對）</div>
+          <div class="tree-leaf">• DNA複製方式：半保留複製，由DNA聚合酶催化合成新股</div>
+        </div>
+      </div>
+
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> 分子生物學中心法則<span class="mis-tag">⚠️ 必考流程</span></div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 流程：DNA → 轉錄 → RNA → 轉譯 → 蛋白質（多肽鏈）</div>
+          <div class="tree-leaf">• 轉錄：細胞核中，RNA聚合酶以DNA一股為模板合成單股mRNA</div>
+          <div class="tree-leaf">• 轉譯：細胞質的核糖體中，依mRNA密碼子（3個一組）決定胺基酸，由tRNA攜帶並配對反密碼子</div>
+          <div class="mis-alert">⚠️ <strong>迷思提醒：轉錄時的鹼基配對是A配U、T配A、C配G、G配C（不是A配T！因為產物是RNA，含U不含T）。many同學常誤把轉錄的鹼基配對規則與DNA複製的規則混淆。</strong></div>
+        </div>
+      </div>
+
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> 基因突變與性狀改變</div>
+        <div class="tree-children">
+          <div class="tree-leaf">• DNA鹼基序列改變（突變）可能影響蛋白質結構與功能</div>
+          <div class="tree-leaf">• 經典案例：鐮形血球貧血症（一個鹼基T突變為A，導致血紅素結構異常、紅血球變形）</div>
+          <div class="tree-leaf">• 突變可能造成嚴重疾病，也可能無明顯影響（視突變位置與性質而定）</div>
+        </div>
+      </div>
+
+      <!-- BLOCK 5: 基因轉殖技術 -->
+      <div class="tree-section-title">🧪 五、基因轉殖與生物技術</div>
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> 基因轉殖（重組DNA技術）<span class="mis-tag">⚠️ 流程必考</span></div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 步驟：①選取目標基因 ②限制酶切割DNA與載體 ③DNA連接酶形成重組DNA ④轉殖入宿主細胞並篩選</div>
+          <div class="tree-leaf">• 常用載體：細菌的質體DNA、病毒的DNA</div>
+          <div class="tree-leaf">• 常用宿主：細菌（最常用）；若需真核生物特質可用酵母菌</div>
+          <div class="mis-alert">⚠️ <strong>迷思提醒：限制酶與DNA連接酶功能不同且不可混淆——限制酶是「剪刀」（切割DNA），DNA連接酶是「膠水」（接合DNA片段）！考試常考混淆兩者功能。</strong></div>
+        </div>
+      </div>
+
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> 基因轉殖的應用</div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 微生物：製作藥物（胰島素、生長激素）、製作疫苗、分解油汙、生質能源</div>
+          <div class="tree-leaf">• 植物：抗病蟲害（如抗輪點病毒木瓜）、增加營養成分（黃金米含維生素A）、提高觀賞價值（藍玫瑰）</div>
+          <div class="tree-leaf">• 動物：螢光神仙魚、轉殖生長激素鮭魚、血纖維蛋白酶羊乳</div>
+        </div>
+      </div>
+
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> PCR聚合酶連鎖反應<span class="mis-tag">⚠️ 三步驟流程</span></div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 用途：在生物體外大量複製極微量的特定DNA片段，不需依賴細菌或酵母菌</div>
+          <div class="tree-leaf">• 步驟①變性：高溫（90~95℃）使雙股DNA解離成單股</div>
+          <div class="tree-leaf">• 步驟②接合：降溫（50~60℃）讓引子（Primer）黏合到目標序列</div>
+          <div class="tree-leaf">• 步驟③延伸：升溫至72℃，DNA聚合酶（Taq polymerase）依序加上核苷酸合成新股</div>
+          <div class="mis-alert">⚠️ <strong>迷思提醒：PCR使用的是耐熱的Taq聚合酶（來自嗜熱菌），才能耐受高溫變性步驟而不失去活性，這與一般生物體內的DNA聚合酶不同！</strong></div>
+        </div>
+      </div>
+
+      <div class="tree-node" onclick="toggleNode(this)">
+        <div class="tree-label"><span class="tree-arrow">▶</span> 基因轉殖的省思</div>
+        <div class="tree-children">
+          <div class="tree-leaf">• 正面：減少農藥肥料使用、增加營養成分、提升耐逆境能力</div>
+          <div class="tree-leaf">• 負面：食品安全問題、花粉散逸造成基因汙染、倫理與法律爭議、個人隱私權保護</div>
+        </div>
+      </div>
+
+    </div><!-- /tree-wrap -->
+  </div><!-- /panel3 -->
+
+</div><!-- /main-wrap -->
+
+<!-- RESULT OVERLAY -->
+<div class="result-overlay" id="resultOverlay">
+  <div class="result-card">
+    <div class="result-emoji" id="resultEmoji">🎉</div>
+    <div class="result-score"><span id="finalScore">0</span> <span>/ 5 分</span></div>
+    <div class="result-comment" id="resultComment"></div>
+    <button class="result-close" onclick="closeResult()">繼續複習 →</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const state = {
+    scores: {},
+    submitted: {},
+    totalObj: 5,
+    unlocked: false
+  };
+
+  function switchTab(idx) {
+    if (idx === 3 && !state.unlocked) return;
+    document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+    document.querySelectorAll('.tab-panel').forEach((p,i) => p.classList.toggle('active', i===idx));
+  }
+  function tryLockedTab() {
+    if (!state.unlocked) showToast('🔒 請先提交至少一題，即可解鎖概念圖！');
+  }
+  function unlockConceptTab() {
+    if (state.unlocked) return;
+    state.unlocked = true;
+    const tab = document.getElementById('tab3');
+    tab.classList.remove('locked');
+    tab.innerHTML = '🔍 概念圖 ✨';
+    tab.onclick = () => switchTab(3);
+    showToast('🔓 「本章核心概念圖」已解鎖！');
+  }
+
+  function updateScore() {
+    let total = 0;
+    for (const k in state.scores) total += state.scores[k];
+    document.getElementById('liveScore').textContent = total;
+  }
+
+  function submitMC(qid, correct, explanation) {
+    if (state.submitted[qid]) return;
+    const choicesEl = document.getElementById('choices-' + qid);
+    const labels = choicesEl.querySelectorAll('.choice-label');
+    let selected = null;
+    labels.forEach(lbl => {
+      const inp = lbl.querySelector('input');
+      if (inp.checked) selected = lbl.dataset.val;
+    });
+    if (!selected) { showToast('⚠️ 請先選擇一個選項！'); return; }
+
+    state.submitted[qid] = true;
+    unlockConceptTab();
+
+    labels.forEach(lbl => {
+      lbl.style.cursor = 'default';
+      lbl.querySelector('input').disabled = true;
+      if (lbl.dataset.val === correct) lbl.classList.add('correct');
+      else if (lbl.dataset.val === selected && selected !== correct) lbl.classList.add('wrong');
+    });
+
+    const isCorrect = selected === correct;
+    state.scores[qid] = isCorrect ? 1 : 0;
+    updateScore();
+
+    const fb = document.getElementById('fb-' + qid);
+    fb.className = 'feedback show ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+    fb.innerHTML = `<span class="feedback-icon">${isCorrect ? '✅' : '❌'}</span>
+      <strong>${isCorrect ? '答對了！' : '答錯了。正確答案是（' + correct + '）'}</strong><br>
+      <span style="margin-top:4px;display:block;">📖 <strong>解析：</strong>${explanation}</span>`;
+
+    document.querySelector(`#qcard-${qid} .submit-card-btn`).disabled = true;
+    document.getElementById('qcard-' + qid).classList.add('answered');
+  }
+
+  function submitFill(qid, acceptedArr, explanation) {
+    if (state.submitted[qid]) return;
+    const inp = document.getElementById('fill-' + qid);
+    const val = inp.value.trim().toLowerCase();
+    if (!val) { showToast('⚠️ 請先輸入答案！'); return; }
+
+    state.submitted[qid] = true;
+    unlockConceptTab();
+
+    const isCorrect = acceptedArr.some(a => val.includes(a.toLowerCase()));
+    inp.disabled = true;
+    inp.classList.add(isCorrect ? 'correct' : 'wrong');
+    state.scores[qid] = isCorrect ? 1 : 0;
+    updateScore();
+
+    const fb = document.getElementById('fb-' + qid);
+    fb.className = 'feedback show ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+    fb.innerHTML = `<span class="feedback-icon">${isCorrect ? '✅' : '❌'}</span>
+      <strong>${isCorrect ? '答對了！' : '答錯了。正確答案是「50」'}</strong><br>
+      <span style="margin-top:4px;display:block;">📖 <strong>解析：</strong>${explanation}</span>`;
+
+    document.querySelector(`#qcard-5 .submit-card-btn`).disabled = true;
+    document.getElementById('qcard-5').classList.add('answered');
+  }
+
+  function submitAll() {
+    let unanswered = 0;
+    for (let i = 1; i <= 5; i++) {
+      if (!state.submitted[i]) unanswered++;
+    }
+    if (unanswered > 0) {
+      showToast(`⚠️ 客觀題還有 ${unanswered} 題未作答，計分僅含已答題目`);
+    }
+    unlockConceptTab();
+    let total = 0;
+    for (const k in state.scores) total += state.scores[k];
+    showResult(total);
+  }
+
+  function showResult(score) {
+    document.getElementById('finalScore').textContent = score;
+    let emoji, comment;
+    if (score === 5) {
+      emoji = '🏆'; comment = '滿分！遺傳學的核心概念你都掌握了，媽媽/爸爸要給你一個大擁抱！繼續保持這份認真！';
+    } else if (score >= 4) {
+      emoji = '🌟'; comment = '非常棒！只差一步就滿分，再複習一下錯誤的題目，你一定可以的！';
+    } else if (score >= 3) {
+      emoji = '💪'; comment = '做得不錯！基礎概念已經掌握，建議回顧一下「迷思概念」的部分，加油！';
+    } else if (score >= 2) {
+      emoji = '📚'; comment = '繼續努力！可以去看看「本章核心概念圖」，搞清楚容易混淆的地方，再練習一次！';
+    } else {
+      emoji = '🌱'; comment = '沒關係，每次錯誤都是學習的機會！打開「概念圖」仔細讀一讀，你一定會進步的！';
+    }
+    document.getElementById('resultEmoji').textContent = emoji;
+    document.getElementById('resultComment').textContent = comment;
+    document.getElementById('resultOverlay').classList.add('show');
+  }
+
+  function closeResult() {
+    document.getElementById('resultOverlay').classList.remove('show');
+  }
+
+  function toggleHint(btn) {
+    const body = btn.nextElementSibling;
+    body.classList.toggle('open');
+    btn.textContent = body.classList.contains('open')
+      ? '💡 收起提示與參考答案 ▲'
+      : '💡 顯示答題提示與參考答案 ▼';
+    unlockConceptTab();
+  }
+
+  function toggleNode(node) {
+    node.classList.toggle('open');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  document.querySelectorAll('.choices').forEach(container => {
+    container.querySelectorAll('.choice-label').forEach(label => {
+      label.addEventListener('click', function() {
+        const inp = this.querySelector('input');
+        const qid = inp.name.replace('q','');
+        if (state.submitted[qid]) return;
+        container.querySelectorAll('.choice-label').forEach(l => l.classList.remove('selected'));
+        inp.checked = true;
+        this.classList.add('selected');
+        document.getElementById('qcard-' + qid).classList.add('answered');
+      });
+    });
+  });
+</script>
+</body>
+</html>
